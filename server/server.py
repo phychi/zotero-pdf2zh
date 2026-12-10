@@ -46,6 +46,7 @@ from utils.execute import clear_engine_tail
 # 导入带进度解析的命令执行器
 from utils.execute import execute_with_progress
 from utils.table_mode import TABLE_MODES, validate_table_runtime
+from utils.opencode_session import FLAG as OPENCODE_SESSION_FLAG, new_session_id
 from utils.pdf2zh_font_retry import execute_legacy_pdf_with_font_fallback
 from utils.wenyi import WenyiAdapter
 from utils.wenyi_runtime import ManagedWenyiRuntime
@@ -1591,6 +1592,21 @@ class PDFTranslator:
             cmd.extend(['--primary-font-family', config.font_family])
         if config.pool_size and config.pool_size > 1:
             cmd.extend(['--pool-max-worker', str(config.pool_size)])
+
+        # OpenCode Go 拒绝不带 x-opencode-session 的请求。pdf2zh_next 没有该配置项，
+        # 因此把会话 ID 交给翻译子进程，由 table_runner 在运行时注入请求头。
+        if getattr(config, 'opencode_reason', None):
+            if args.enable_winexe and os.path.exists(args.winexe_path):
+                raise ValueError(
+                    'OpenCode Go 需要 Server 管理的 Python 环境才能注入会话头；'
+                    'Windows 独立 EXE 无法加载该补丁。请关闭 --enable_winexe 后重试。'
+                )
+            cmd.extend([OPENCODE_SESSION_FLAG, new_session_id()])
+            print(
+                '🔑 [OpenCode] 已启用会话头注入（'
+                + ('选择了 OpenCode Go 服务' if config.opencode_reason == 'service' else 'API URL 指向 opencode.ai')
+                + '）'
+            )
 
         if args.enable_winexe and os.path.exists(args.winexe_path):
             cmd = [f"{args.winexe_path}"] + cmd[1:]  # Windows可执行文件

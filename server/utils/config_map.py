@@ -102,6 +102,7 @@ pdf2zh_config_map = {
 pdf2zh_next_service_aliases = {
     "ModelScope": "modelscope",
     "openailiked": "openaicompatible",
+    "opencode": "openaicompatible",
     "tencent": "tencentmechinetranslation",
     "silicon": "siliconflow",
     "qwen-mt": "qwenmt",

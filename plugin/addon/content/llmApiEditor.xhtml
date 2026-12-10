@@ -420,6 +420,44 @@ href="chrome://zotero/skin/zotero.css" type="text/css"?>
                     urls: ["https://api.openai.com/v1"],
                     modelListUrl: "https://platform.openai.com/docs/models",
                 },
+                opencode: {
+                    // OpenCode Go 订阅网关: 走 OpenAI Chat Completions 兼容路径。
+                    // 模型清单来自 https://opencode.ai/inference/go/v1/models, 会变动,
+                    // 列表外的模型仍可手动输入。
+                    name: "OpenCode Go",
+                    models: [
+                        "deepseek-v4.1-flash",
+                        "deepseek-v4-pro",
+                        "glm-5.3-flash",
+                        "glm-5.3",
+                        "glm-5.4",
+                        "kimi-k3",
+                        "kimi-k3.1-pro",
+                        "mimo-v2.6-flash",
+                        "mimo-v2.6-pro",
+                        "minimax-m3.1-flash",
+                        "minimax-m3",
+                        "minimax-m4",
+                        "qwen3.8-flash",
+                        "qwen3.8-max",
+                        "qwen3.7-plus",
+                        "qwen4-max",
+                        "gpt-5.6-luna",
+                        "gpt-6-luna",
+                        "claude-haiku-5-5",
+                        "grok-4.7",
+                        "gemini-4-argon",
+                        "longcat-2.5",
+                        "step-5",
+                        "hy4-flash",
+                        "hy4",
+                    ],
+                    urls: [
+                        "https://opencode.ai/inference/go/openai/v1",
+                        "https://opencode.ai/zen/go/v1",
+                    ],
+                    modelListUrl: "https://opencode.ai/console/go#models",
+                },
                 AliyunDashScope: {
                     name: "AliyunDashScope",
                     models: [
@@ -557,6 +595,7 @@ href="chrome://zotero/skin/zotero.css" type="text/css"?>
             const PDF2ZH_NEXT_SERVICE_ALIASES = {
                 ModelScope: "modelscope",
                 openailiked: "openaicompatible",
+                opencode: "openaicompatible",
                 tencent: "tencentmechinetranslation",
                 silicon: "siliconflow",
                 "qwen-mt": "qwenmt",

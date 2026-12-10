@@ -14,6 +14,7 @@ from utils.table_runtime import (
 from utils.table_mode import parse_table_mode
 from utils.math_compat import install_math_policy
 from utils.deepseek_flash_patch import install_deepseek_flash_patch
+from utils.opencode_session import install_opencode_session_patch
 from utils.reference_skip import (
     install_reference_skip_policy,
     policy_supported as reference_policy_supported,
@@ -24,7 +25,7 @@ _native_worker = None
 _parent_restore = None
 
 
-def _install_policies(mode, reference_skip, flash_patch=False, math_compat=False):
+def _install_policies(mode, reference_skip, flash_patch=False, math_compat=False, opencode_session=None):
     restores = []
     try:
         if math_compat:
@@ -33,6 +34,10 @@ def _install_policies(mode, reference_skip, flash_patch=False, math_compat=False
         # in create_babeldoc_config() inside pdf2zh_next's translation worker.
         if flash_patch:
             restores.append(install_deepseek_flash_patch())
+        # The translator is created in create_babeldoc_config() as well, so the
+        # session header must be installed in every worker.
+        if opencode_session:
+            restores.append(install_opencode_session_patch(opencode_session))
         # Table process_page wraps the reference filter, not vice versa.
         if reference_skip:
             restores.append(install_reference_skip_policy())
@@ -51,21 +56,26 @@ def _install_policies(mode, reference_skip, flash_patch=False, math_compat=False
 
 
 def _run_table_worker(
-    mode, *args, reference_skip=False, flash_patch=False, math_compat=False, **kwargs
+    mode, *args, reference_skip=False, flash_patch=False, math_compat=False,
+    opencode_session=None, **kwargs
 ):
     from pdf2zh_next import high_level
 
     native = _native_worker or high_level._translate_wrapper
     if _parent_restore is not None:
         _parent_restore()
-    restore = _install_policies(mode, reference_skip, flash_patch, math_compat)
+    restore = _install_policies(
+        mode, reference_skip, flash_patch, math_compat, opencode_session
+    )
     try:
         return native(*args, **kwargs)
     finally:
         restore()
 
 
-def install_table_process_policy(mode, reference_skip=False, flash_patch=False, math_compat=False):
+def install_table_process_policy(
+    mode, reference_skip=False, flash_patch=False, math_compat=False, opencode_session=None
+):
     parse_table_mode(mode)
     if mode and not table_policy_supported():
         warn_native_table_fallback()
@@ -73,7 +83,7 @@ def install_table_process_policy(mode, reference_skip=False, flash_patch=False, 
     if reference_skip and not reference_policy_supported():
         warn_reference_fallback()
         reference_skip = False
-    if not mode and not reference_skip and not flash_patch and not math_compat:
+    if not mode and not reference_skip and not flash_patch and not math_compat and not opencode_session:
         return lambda: None
 
     from pdf2zh_next import high_level
@@ -81,12 +91,15 @@ def install_table_process_policy(mode, reference_skip=False, flash_patch=False, 
     global _native_worker, _parent_restore
     if _native_worker is not None:
         raise RuntimeError("BabelDOC process policy is already installed")
-    restore_policy = _install_policies(mode, reference_skip, flash_patch, math_compat)
+    restore_policy = _install_policies(
+        mode, reference_skip, flash_patch, math_compat, opencode_session
+    )
     native = high_level._translate_wrapper
     _native_worker, _parent_restore = native, restore_policy
     high_level._translate_wrapper = partial(
         _run_table_worker, mode,
         reference_skip=reference_skip, flash_patch=flash_patch, math_compat=math_compat,
+        opencode_session=opencode_session,
     )
 
     def restore():

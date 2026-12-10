@@ -9,6 +9,7 @@ from datetime import datetime
 
 from utils.deepseek_thinking import prepare_deepseek_runtime_command
 from utils.logging_setup import get_logger, redact_command
+from utils.opencode_session import FLAG as OPENCODE_SESSION_FLAG
 from utils.table_runtime import prepare_table_runtime_command
 
 logger = get_logger("execute")
@@ -317,6 +318,13 @@ def execute_with_progress(cmd, task_id, args, env_manager, extra_env=None):
     if not delegated:
         final_cmd = prepare_deepseek_runtime_command(final_cmd, final_env)
         final_cmd = prepare_table_runtime_command(final_cmd)
+    elif OPENCODE_SESSION_FLAG in final_cmd:
+        # 委托模式下不会经过 table_runner, 会话头无法注入; 宁可停止也不要发出无头请求。
+        raise ValueError(
+            "当前为委托执行模式（ZOTERO_PDF2ZH_DELEGATED_NEXT=1），"
+            "无法为 OpenCode Go 注入会话头；翻译已在 API 调用前停止。"
+            "请改用 Server 管理的 Python 环境。"
+        )
 
     logger.info("🚀 [execute_with_progress] %s", redact_command(final_cmd))
 

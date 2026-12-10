@@ -19,6 +19,7 @@ def main():
     )
     from utils.reference_skip import policy_supported, warn_native_fallback
     from utils.deepseek_thinking import EFFORT_PATCH_FLAG, FLASH_PATCH_FLAG
+    from utils.opencode_session import FLAG as OPENCODE_SESSION_FLAG
 
     mode = sys.argv.pop(1)
     mode = None if mode == "none" else parse_table_mode(mode)
@@ -35,6 +36,10 @@ def main():
     math_compat = len(sys.argv) > 1 and sys.argv[1] == MATH_FLAG
     if math_compat:
         sys.argv.pop(1)
+    opencode_session = None
+    if len(sys.argv) > 2 and sys.argv[1] == OPENCODE_SESSION_FLAG:
+        opencode_session = sys.argv[2]
+        del sys.argv[1:3]
     if mode and not table_policy_supported():
         warn_native_table_fallback()
         # Restore native table OCR for an unverified upstream version.
@@ -48,12 +53,13 @@ def main():
     try:
         # The parent handles debug/in-process translation. The composed
         # process policy also reinstalls hooks in fork/spawn child workers.
-        if mode or reference_skip or flash_patch or effort_patch or math_compat:
+        if mode or reference_skip or flash_patch or effort_patch or math_compat or opencode_session:
             restores.append(
                 install_table_process_policy(
                     mode, reference_skip=reference_skip,
                     flash_patch=flash_patch or effort_patch,
-                    **({"math_compat": True} if math_compat else {})
+                    **({"math_compat": True} if math_compat else {}),
+                    **({"opencode_session": opencode_session} if opencode_session else {})
                 )
             )
         entry = next(

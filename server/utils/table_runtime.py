@@ -11,6 +11,7 @@ import shutil
 from pathlib import Path
 
 from utils.deepseek_thinking import EFFORT_PATCH_FLAG, FLASH_PATCH_FLAG
+from utils.opencode_session import FLAG as OPENCODE_SESSION_FLAG
 from statistics import median
 
 from utils.table_batching import process_page_in_table_batches
@@ -89,6 +90,7 @@ def prepare_table_runtime_command(command):
         and FLASH_PATCH_FLAG not in command
         and MATH_FLAG not in command
         and EFFORT_PATCH_FLAG not in command
+        and OPENCODE_SESSION_FLAG not in command
     ):
         return command
     args = list(command)
@@ -103,6 +105,13 @@ def prepare_table_runtime_command(command):
     for policy_flag in (FLASH_PATCH_FLAG, EFFORT_PATCH_FLAG):
         while policy_flag in args:
             args.remove(policy_flag)
+    opencode_session = None
+    if OPENCODE_SESSION_FLAG in args:
+        index = args.index(OPENCODE_SESSION_FLAG)
+        if index + 1 >= len(args):
+            raise ValueError("Missing OpenCode session id")
+        opencode_session = args[index + 1]
+        del args[index : index + 2]
     mode = None
     if FLAG in args:
         index = args.index(FLAG)
@@ -110,7 +119,13 @@ def prepare_table_runtime_command(command):
             raise ValueError("Missing table mode")
         mode = parse_table_mode(args[index + 1])
         del args[index : index + 2]
-    if not mode and not reference_skip and not flash_patch and not math_compat:
+    if (
+        not mode
+        and not reference_skip
+        and not flash_patch
+        and not math_compat
+        and not opencode_session
+    ):
         return args
     if not args:
         raise ValueError("Missing engine command")
@@ -144,6 +159,7 @@ def prepare_table_runtime_command(command):
         *([REFERENCE_FLAG] if reference_skip else []),
         *([FLASH_PATCH_FLAG] if flash_patch else []),
         *([MATH_FLAG] if math_compat else []),
+        *([OPENCODE_SESSION_FLAG, opencode_session] if opencode_session else []),
         *engine_args,
     ]
 

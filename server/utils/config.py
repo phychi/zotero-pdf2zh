@@ -16,6 +16,11 @@ from utils.config_map import (
     pdf2zh_next_service_aliases,
 )
 from utils.openai_reasoning import validate_openai_none
+from utils.opencode_session import (
+    is_opencode_service,
+    is_opencode_url,
+    resolve_reason,
+)
 from utils.deepseek_thinking import (
     is_deepseek_thinking_model,
     normalize_deepseek_extra_data,
@@ -330,6 +335,21 @@ class Config:
                 raise ValueError("请为自定义服务填写有效的 HTTP(S) API URL。")
             if not str(raw_api.get('model') or '').strip():
                 raise ValueError("请为自定义服务填写模型名称。")
+        # OpenCode Go 要求每个请求带 x-opencode-session；pdf2zh_next 无法自行发送，
+        # 由 server 在翻译子进程里注入。显式服务名优先，opencode.ai 的 URL 兜底，
+        # 这样旧版插件里手填的自定义服务同样可用。必须在通用服务名校验之前判断，
+        # 否则旧引擎会先报“未知的翻译服务”。
+        self.opencode_reason = None
+        if self.engine == pdf2zh_next:
+            api_url = str(raw_api.get('apiUrl') or '').strip()
+            self.opencode_reason = resolve_reason(self.service, api_url)
+            if self.opencode_reason == 'service' and api_url and not is_opencode_url(api_url):
+                raise ValueError(
+                    'OpenCode Go 服务的 API URL 必须是 opencode.ai 接口；'
+                    '若要使用其他 OpenAI 兼容接口，请改用 OpenAI-Liked 或自定义服务。'
+                )
+        elif is_opencode_service(self.service):
+            raise ValueError('OpenCode Go 仅支持 pdf2zh_next 引擎，请在插件中切换引擎。')
         known = pdf2zh_config_map if self.engine == pdf2zh else pdf2zh_next_config_map
         if self.engine != wenyi and self.engine_service not in {*known, 'bing', 'google', 'argos'}:
             raise ValueError("未知的翻译服务，请在插件中将自定义服务保存为 OpenAI-compatible 接口。")
