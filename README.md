@@ -33,7 +33,18 @@
 <img src="./images/image4-3.png" alt="双语对照效果预览" width="680" />
 
 </div>
+## 📌 关于本 Fork
 
+本仓库是 [guaguastandup/zotero-pdf2zh](https://github.com/guaguastandup/zotero-pdf2zh) 的 fork，改动只有一处：**为 Zotero PDF2zh 增加 OpenCode Go 支持**。
+
+- 插件设置里新增 `OpenCode Go` 服务预设。
+- Server 在翻译时为 pdf2zh_next 注入 OpenCode Go 要求的 `x-opencode-session` 会话头和 `User-Agent`，否则网关会拒绝请求。
+- 实现说明见 [`server/doc/opencode-go.md`](./server/doc/opencode-go.md)。
+
+> [!IMPORTANT]
+> 上游仓库现已官方支持 OpenCode Go，本 fork 的改动不再是必需。
+>
+> 请直接使用[上游仓库](https://github.com/guaguastandup/zotero-pdf2zh)和[官方发布包](https://github.com/guaguastandup/zotero-pdf2zh/releases/latest)。
 ---
 
 ## 目录
