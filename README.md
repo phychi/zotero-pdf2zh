@@ -33,6 +33,7 @@
 <img src="./images/image4-3.png" alt="双语对照效果预览" width="680" />
 
 </div>
+
 ## 📌 关于本 Fork
 
 本仓库是 [guaguastandup/zotero-pdf2zh](https://github.com/guaguastandup/zotero-pdf2zh) 的 fork，改动只有一处：**为 Zotero PDF2zh 增加 OpenCode Go 支持**。
